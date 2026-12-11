@@ -20,8 +20,67 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
  *     C starts out holding garbage, so every element of C must be written.
  */
 char mul_submit_desc[] = "Multiply submission";
-void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
+void mul_submit(int M, int N, int A[N][M],
+                int B[M][N], int C[N][N])
 {
+    int i, k, ii, jj, kk;
+    int tmp;
+    int c0, c1, c2, c3, c4, c5, c6, c7;
+    for (ii = 0; ii < N; ii += 8)
+    {
+        for (jj = 0; jj < N; jj += 8)
+        {
+            for (kk = 0; kk < M; kk += 8)
+            {
+                for (i = ii; i < ii + 8; i++)
+                {
+
+                    // 初始化或读取上一轮累加结果
+                    if (kk == 0)
+                    {
+                        c0 = c1 = c2 = c3 = 0;
+                        c4 = c5 = c6 = c7 = 0;
+                    }
+                    else
+                    {
+                        c0 = C[i][jj];
+                        c1 = C[i][jj + 1];
+                        c2 = C[i][jj + 2];
+                        c3 = C[i][jj + 3];
+                        c4 = C[i][jj + 4];
+                        c5 = C[i][jj + 5];
+                        c6 = C[i][jj + 6];
+                        c7 = C[i][jj + 7];
+                    }
+
+                    // 使用局部变量完成乘加运算
+                    for (k = kk; k < kk + 8; k++)
+                    {
+                        tmp = A[i][k];
+
+                        c0 += tmp * B[k][jj];
+                        c1 += tmp * B[k][jj + 1];
+                        c2 += tmp * B[k][jj + 2];
+                        c3 += tmp * B[k][jj + 3];
+                        c4 += tmp * B[k][jj + 4];
+                        c5 += tmp * B[k][jj + 5];
+                        c6 += tmp * B[k][jj + 6];
+                        c7 += tmp * B[k][jj + 7];
+                    }
+
+                    // 统一写回结果矩阵
+                    C[i][jj] = c0;
+                    C[i][jj + 1] = c1;
+                    C[i][jj + 2] = c2;
+                    C[i][jj + 3] = c3;
+                    C[i][jj + 4] = c4;
+                    C[i][jj + 5] = c5;
+                    C[i][jj + 6] = c6;
+                    C[i][jj + 7] = c7;
+                }
+            }
+        }
+    }
 }
 
 /*

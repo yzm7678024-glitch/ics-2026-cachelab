@@ -55,11 +55,71 @@ static void usage(const char *prog)
  * as a miss. Handle s == 0 and s + b == 64 without shifting by 64 bits.
  * If verbose is set, append " hit", " miss", or " miss eviction" without
  * a newline. replay() prints the trace entry and the trailing newline.
- */
+ */    
 static void access_cache(uint64_t addr)
 {
-    (void)addr;
-    (void)tick;
+    // 1. 提取组索引和标签，处理64位移位边界
+    uint64_t set_index = (b == 64) ? 0 : (addr >> b) & ((1ULL << s) - 1);
+    uint64_t tag = (s + b == 64) ? 0 : addr >> (s + b);
+
+    // 2. 定位目标组，更新tick
+    line_t *set = &cache[set_index * E];
+    tick++;
+
+    int empty = -1;
+    int lru = -1;
+
+    // 3. 遍历目标组中的所有缓存行
+    for (int i = 0; i < E; i++)
+    {
+        // 命中
+        if (set[i].valid && set[i].tag == tag)
+        {
+            hits++;
+            set[i].last_used = tick;
+
+            if (verbose == 1)
+                printf(" hit");
+
+            return;
+        }
+
+        // 记录第一条空闲行
+        if (!set[i].valid)
+        {
+            if (empty == -1)
+                empty = i;
+        }
+        // 寻找最久未使用的有效行
+        else if (lru == -1 || set[i].last_used < set[lru].last_used)
+        {
+            lru = i;
+        }
+    }
+
+    // 4. 未找到匹配的缓存行，发生缺失
+    misses++;
+    if (verbose == 1)
+        printf(" miss");
+
+    int target;
+
+    // 5. 优先使用空闲行，否则执行LRU替换
+    if (empty != -1)
+    {
+        target = empty;
+    }
+    else
+    {
+        target = lru;
+        evictions++;
+
+        if (verbose == 1)
+            printf(" eviction");
+    }
+    set[target].valid = 1;
+    set[target].tag = tag;
+    set[target].last_used = tick;
 }
 
 /* replay - run every data access in the trace through the cache */

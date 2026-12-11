@@ -20,9 +20,144 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
  *     be graded.
  */
 char transpose_submit_desc[] = "Transpose submission";
-void transpose_submit(int M, int N, int A[N][M], int B[M][N])
+
+
+void transpose_submit(int M, int N,
+                      int A[N][M], int B[M][N])
 {
+    if (M == 32 && N == 32)
+    {
+        int a0, a1, a2, a3;
+        int a4, a5, a6, a7;
+
+        for (int i = 0; i < N; i += 8)
+        {
+            for (int j = 0; j < M; j += 8)
+            {
+                for (int k = i; k < i + 8; k++)
+                {
+                    // 先读取同一个 Block 中的全部元素
+                    a0 = A[k][j];
+                    a1 = A[k][j + 1];
+                    a2 = A[k][j + 2];
+                    a3 = A[k][j + 3];
+                    a4 = A[k][j + 4];
+                    a5 = A[k][j + 5];
+                    a6 = A[k][j + 6];
+                    a7 = A[k][j + 7];
+
+                    // 再统一写入矩阵 B
+                    B[j][k]     = a0;
+                    B[j + 1][k] = a1;
+                    B[j + 2][k] = a2;
+                    B[j + 3][k] = a3;
+                    B[j + 4][k] = a4;
+                    B[j + 5][k] = a5;
+                    B[j + 6][k] = a6;
+                    B[j + 7][k] = a7;
+                }
+            }
+        }
+    }
+    else if (M == 64 && N == 64)
+    {
+        int a0, a1, a2, a3;
+        int a4, a5, a6, a7;
+
+        for (int i = 0; i < N; i += 8)
+        {
+            for (int j = 0; j < M; j += 8)
+            {
+                // 阶段一：处理上半部分
+                for (int k = i; k < i + 4; k++)
+                {
+                    a0 = A[k][j];
+                    a1 = A[k][j + 1];
+                    a2 = A[k][j + 2];
+                    a3 = A[k][j + 3];
+                    a4 = A[k][j + 4];
+                    a5 = A[k][j + 5];
+                    a6 = A[k][j + 6];
+                    a7 = A[k][j + 7];
+
+                    // 左上角直接转置
+                    B[j][k]     = a0;
+                    B[j + 1][k] = a1;
+                    B[j + 2][k] = a2;
+                    B[j + 3][k] = a3;
+
+                    // 右上角数据暂存
+                    B[j][k + 4]     = a4;
+                    B[j + 1][k + 4] = a5;
+                    B[j + 2][k + 4] = a6;
+                    B[j + 3][k + 4] = a7;
+                }
+
+                // 阶段二：交换子块
+                for (int k = j; k < j + 4; k++)
+                {
+                    // 读取 A 的左下角
+                    a0 = A[i + 4][k];
+                    a1 = A[i + 5][k];
+                    a2 = A[i + 6][k];
+                    a3 = A[i + 7][k];
+
+                    // 取出 B 中暂存的数据
+                    a4 = B[k][i + 4];
+                    a5 = B[k][i + 5];
+                    a6 = B[k][i + 6];
+                    a7 = B[k][i + 7];
+
+                    // 将左下角转置到正确位置
+                    B[k][i + 4] = a0;
+                    B[k][i + 5] = a1;
+                    B[k][i + 6] = a2;
+                    B[k][i + 7] = a3;
+
+                    // 将暂存数据移到正确位置
+                    B[k + 4][i]     = a4;
+                    B[k + 4][i + 1] = a5;
+                    B[k + 4][i + 2] = a6;
+                    B[k + 4][i + 3] = a7;
+                }
+
+                // 阶段三：处理右下角
+                for (int k = i + 4; k < i + 8; k++)
+                {
+                    a0 = A[k][j + 4];
+                    a1 = A[k][j + 5];
+                    a2 = A[k][j + 6];
+                    a3 = A[k][j + 7];
+
+                    B[j + 4][k] = a0;
+                    B[j + 5][k] = a1;
+                    B[j + 6][k] = a2;
+                    B[j + 7][k] = a3;
+                }
+            }
+        }
+    }
+   else
+    {
+        int block = 17;
+
+        for (int i = 0; i < N; i += block)
+        {
+            for (int j = 0; j < M; j += block)
+            {
+                for (int k = i; k < i + block && k < N; k++)
+                {
+                    for (int l = j; l < j + block && l < M; l++)
+                    {
+                        B[l][k] = A[k][l];
+                    }
+                }
+            }
+        }
+    }
 }
+
+
 
 /*
  * You can define additional transpose functions below. We've defined
