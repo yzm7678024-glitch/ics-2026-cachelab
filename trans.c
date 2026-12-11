@@ -21,14 +21,13 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N]);
  */
 char transpose_submit_desc[] = "Transpose submission";
 
-
 void transpose_submit(int M, int N,
                       int A[N][M], int B[M][N])
 {
+    int a0, a1, a2, a3;
+    int a4, a5, a6, a7;
     if (M == 32 && N == 32)
     {
-        int a0, a1, a2, a3;
-        int a4, a5, a6, a7;
 
         for (int i = 0; i < N; i += 8)
         {
@@ -47,7 +46,7 @@ void transpose_submit(int M, int N,
                     a7 = A[k][j + 7];
 
                     // 再统一写入矩阵 B
-                    B[j][k]     = a0;
+                    B[j][k] = a0;
                     B[j + 1][k] = a1;
                     B[j + 2][k] = a2;
                     B[j + 3][k] = a3;
@@ -61,9 +60,6 @@ void transpose_submit(int M, int N,
     }
     else if (M == 64 && N == 64)
     {
-        int a0, a1, a2, a3;
-        int a4, a5, a6, a7;
-
         for (int i = 0; i < N; i += 8)
         {
             for (int j = 0; j < M; j += 8)
@@ -81,13 +77,13 @@ void transpose_submit(int M, int N,
                     a7 = A[k][j + 7];
 
                     // 左上角直接转置
-                    B[j][k]     = a0;
+                    B[j][k] = a0;
                     B[j + 1][k] = a1;
                     B[j + 2][k] = a2;
                     B[j + 3][k] = a3;
 
                     // 右上角数据暂存
-                    B[j][k + 4]     = a4;
+                    B[j][k + 4] = a4;
                     B[j + 1][k + 4] = a5;
                     B[j + 2][k + 4] = a6;
                     B[j + 3][k + 4] = a7;
@@ -115,7 +111,7 @@ void transpose_submit(int M, int N,
                     B[k][i + 7] = a3;
 
                     // 将暂存数据移到正确位置
-                    B[k + 4][i]     = a4;
+                    B[k + 4][i] = a4;
                     B[k + 4][i + 1] = a5;
                     B[k + 4][i + 2] = a6;
                     B[k + 4][i + 3] = a7;
@@ -137,10 +133,9 @@ void transpose_submit(int M, int N,
             }
         }
     }
-   else
+    else
     {
         int block = 17;
-
         for (int i = 0; i < N; i += block)
         {
             for (int j = 0; j < M; j += block)
@@ -157,8 +152,6 @@ void transpose_submit(int M, int N,
     }
 }
 
-
-
 /*
  * You can define additional transpose functions below. We've defined
  * a simple one below to help you get started.
@@ -172,13 +165,14 @@ void trans(int M, int N, int A[N][M], int B[M][N])
 {
     int i, j, tmp;
 
-    for (i = 0; i < N; i++) {
-        for (j = 0; j < M; j++) {
+    for (i = 0; i < N; i++)
+    {
+        for (j = 0; j < M; j++)
+        {
             tmp = A[i][j];
             B[j][i] = tmp;
         }
     }
-
 }
 
 /*
@@ -195,7 +189,6 @@ void registerFunctions()
 
     /* Register any additional transpose functions */
     registerTransFunction(trans, trans_desc);
-
 }
 
 /*
@@ -207,13 +200,15 @@ int is_transpose(int M, int N, int A[N][M], int B[M][N])
 {
     int i, j;
 
-    for (i = 0; i < N; i++) {
-        for (j = 0; j < M; ++j) {
-            if (A[i][j] != B[j][i]) {
+    for (i = 0; i < N; i++)
+    {
+        for (j = 0; j < M; ++j)
+        {
+            if (A[i][j] != B[j][i])
+            {
                 return 0;
             }
         }
     }
     return 1;
 }
-
